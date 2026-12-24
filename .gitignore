@@ -1,0 +1,32 @@
+# Python byte-compiled / cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+env/
+ENV/
+.venv/
+
+# Private SQLite database & local storage
+gizli-defter/defter.sqlite3
+*.sqlite
+*.sqlite3
+*.db
+
+# OS / IDE generated files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Vercel & Node build cache
+node_modules/
+dist/
+.vercel/
+
+# Temporary / IDE logs
+.antigravity/
+.gemini/

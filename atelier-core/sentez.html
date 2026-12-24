@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atelier Synth — Birleşik Sanat Ekranı</title>
+
+<!-- Modern Museum Sufi Typography -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --zemin: #07060a;
+    --zemin-glass: rgba(14, 12, 20, 0.7);
+    --varak: #c9a15a;
+    --varak-parlak: #ebd09b;
+    --cini: #4fa89f;
+    --lal: #8c3232;
+    --yazi: #f0e6d2;
+    --yazi-soluk: #8f8269;
+    --border-gold: rgba(201, 161, 90, 0.25);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%;
+    background-color: var(--zemin);
+    overflow: hidden;
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    color: var(--yazi);
+  }
+
+  canvas { display: block; position: absolute; inset: 0; }
+  #fluidCanvas { z-index: 1; }
+  #threeCanvas { z-index: 2; pointer-events: none; }
+
+  /* Vignette & Gold Frame Overlay */
+  .vignette-overlay {
+    position: absolute; inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at center, transparent 35%, rgba(6, 5, 9, 0.85) 100%);
+    box-shadow: inset 0 0 60px rgba(0,0,0,0.9);
+    z-index: 3;
+  }
+
+  /* Glassmorphism Navigation HUD Header */
+  #header-hud {
+    position: fixed; top: 24px; left: 28px;
+    z-index: 10; display: flex; flex-direction: column; gap: 4px;
+    pointer-events: none;
+  }
+
+  .nav-back {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: 'Inter', sans-serif; font-size: 11px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--varak); text-decoration: none;
+    opacity: 0.85; pointer-events: auto; transition: opacity 0.3s, transform 0.3s;
+    margin-bottom: 6px; width: fit-content;
+  }
+  .nav-back:hover { opacity: 1; transform: translateX(-3px); }
+
+  .app-title {
+    font-family: 'Cinzel Decorative', serif; font-size: 28px;
+    letter-spacing: 0.15em; color: var(--varak-parlak);
+    text-shadow: 0 0 20px rgba(201, 161, 90, 0.4);
+  }
+
+  .status-line {
+    font-family: 'Inter', sans-serif; font-size: 12px; letter-spacing: 0.08em;
+    color: var(--yazi-soluk); display: flex; align-items: center; gap: 8px; margin-top: 2px;
+  }
+
+  .status-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--lal); box-shadow: 0 0 8px var(--lal);
+    transition: background 0.6s, box-shadow 0.6s;
+  }
+  .status-dot.bagli { background: var(--cini); box-shadow: 0 0 10px var(--cini); }
+  .status-dot.demo { background: var(--varak); box-shadow: 0 0 10px var(--varak); }
+
+  /* Controls Panel Right */
+  #controls-panel {
+    position: fixed; bottom: 24px; right: 28px;
+    z-index: 10;
+    background: var(--zemin-glass);
+    border: 1px solid var(--border-gold);
+    backdrop-filter: blur(16px);
+    border-radius: 8px; padding: 16px 20px;
+    display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    width: 250px;
+  }
+
+  .btn-action {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 10px 16px; background: rgba(201, 161, 90, 0.12);
+    border: 1px solid var(--varak); border-radius: 4px;
+    color: var(--yazi); font-family: 'Cormorant Garamond', serif; font-size: 15px;
+    cursor: pointer; transition: background 0.3s, transform 0.2s;
+  }
+  .btn-action:hover { background: rgba(201, 161, 90, 0.25); transform: translateY(-1px); }
+
+  .control-group { display: flex; flex-direction: column; gap: 4px; }
+  .control-label { display: flex; justify-content: space-between; font-family: 'Inter', sans-serif; font-size: 11px; color: var(--yazi-soluk); }
+  select {
+    background: rgba(8, 7, 12, 0.8); color: var(--yazi); border: 1px solid var(--border-gold);
+    padding: 4px 8px; font-family: 'Cormorant Garamond', serif; font-size: 14px;
+    border-radius: 4px; cursor: pointer; outline: none;
+  }
+
+  #footer-note {
+    position: fixed; bottom: 24px; left: 28px;
+    z-index: 10; max-width: 420px;
+    font-size: 13px; font-style: italic; color: var(--yazi-soluk);
+    line-height: 1.6; pointer-events: none; opacity: 0.75;
+    transition: opacity 0.5s;
+  }
+
+  /* Projection / Live Performance Minimalist Mode */
+  #header-hud, #controls-panel { transition: opacity 0.5s; }
+  body.projection-mode #header-hud,
+  body.projection-mode #controls-panel,
+  body.projection-mode #footer-note {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="fluidCanvas"></canvas>
+<canvas id="threeCanvas"></canvas>
+<div class="vignette-overlay"></div>
+
+<!-- Navigation HUD -->
+<div id="header-hud">
+  <a class="nav-back" href="index.html">← Atelier Hub</a>
+  <div class="app-title">Atelier Synth</div>
+  <div class="status-line">
+    <span class="status-dot" id="statusDot"></span>
+    <span id="statusText">bağlanıyor...</span>
+  </div>
+</div>
+
+<!-- Controls Panel -->
+<div id="controls-panel">
+  <button class="btn-action" id="btnAudioToggle">
+    <span>🔊 Ambient Sesi Başlat</span>
+  </button>
+
+  <div class="control-group">
+    <div class="control-label"><span>Makam</span></div>
+    <select id="makamSecici">
+      <option value="USSAK">Uşşak</option>
+      <option value="RAST">Rast</option>
+      <option value="HICAZ">Hicaz</option>
+      <option value="NIHAVEND">Nihavend</option>
+      <option value="HUSEYNI">Hüseyni</option>
+      <option value="SEGAH">Segah</option>
+    </select>
+  </div>
+
+  <button class="btn-action" id="btnTriggerDemo">
+    <span>✨ Birleşik Damla & Sema</span>
+  </button>
+
+  <button class="btn-action" id="btnProjectionToggle">
+    <span>🖥️ Projeksiyon Modu (P)</span>
+  </button>
+</div>
+
+<div id="footer-note">
+  Ebru sıvı akışı + Devir sema parçacıkları + Vird ambient mikrotonalite tek sahnede birleşiyor.<br>
+  Tüm modüller aynı nabzı dinler.
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const KARAR_HZ = 220.0;
+  const KOMA_COUNT = 53;
+  const CENTS_PER_KOMA = 1200 / KOMA_COUNT;
+
+  const PALETTE_ANCHORS = [
+    [0.52, 0.18, 0.18], [0.82, 0.65, 0.35], [0.28, 0.68, 0.64], [0.32, 0.18, 0.45]
+  ];
+
+  function komaIndexFromPitch(hz) {
+    if (!hz || hz <= 0) return 0;
+    const cents = 1200 * Math.log2(hz / KARAR_HZ);
+    let idx = Math.round(cents / CENTS_PER_KOMA) % KOMA_COUNT;
+    if (idx < 0) idx += KOMA_COUNT;
+    return idx;
+  }
+
+  function komaIndexToColor(idx) {
+    const t = idx / KOMA_COUNT;
+    const segments = PALETTE_ANCHORS.length;
+    const scaled = t * segments;
+    const seg = Math.floor(scaled) % segments;
+    const localT = scaled - Math.floor(scaled);
+    const c1 = PALETTE_ANCHORS[seg];
+    const c2 = PALETTE_ANCHORS[(seg + 1) % segments];
+    return [c1[0]+(c2[0]-c1[0])*localT, c1[1]+(c2[1]-c1[1])*localT, c1[2]+(c2[2]-c1[2])*localT];
+  }
+
+  // --- 1. WebGL Fluid Simulation Setup ---
+  const fluidCanvas = document.getElementById('fluidCanvas');
+  const gl = fluidCanvas.getContext('webgl', { alpha: false, antialias: false, preserveDrawingBuffer: true })
+          || fluidCanvas.getContext('experimental-webgl');
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    fluidCanvas.width = Math.floor(window.innerWidth * dpr);
+    fluidCanvas.height = Math.floor(window.innerHeight * dpr);
+    gl.viewport(0, 0, fluidCanvas.width, fluidCanvas.height);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  let texType = gl.UNSIGNED_BYTE;
+  const extFloat = gl.getExtension('OES_texture_float');
+  if (extFloat) { gl.getExtension('OES_texture_float_linear'); texType = gl.FLOAT; }
+
+  const SIM_RES = 256;
+  function compileShader(type, src) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s;
+  }
+  function createProgram(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    const uniforms = {};
+    const count = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < count; i++) {
+      const u = gl.getActiveUniform(p, i); uniforms[u.name] = gl.getUniformLocation(p, u.name);
+    }
+    return { program: p, uniforms };
+  }
+
+  const baseVS = `precision highp float; attribute vec2 aPosition; varying vec2 vUv, vL, vR, vT, vB; uniform vec2 texelSize; void main() { vUv = aPosition * 0.5 + 0.5; vL = vUv - vec2(texelSize.x, 0.0); vR = vUv + vec2(texelSize.x, 0.0); vT = vUv + vec2(0.0, texelSize.y); vB = vUv - vec2(0.0, texelSize.y); gl_Position = vec4(aPosition, 0.0, 1.0); }`;
+  const splatFS = `precision highp float; varying vec2 vUv; uniform sampler2D uTarget; uniform float aspectRatio; uniform vec3 color; uniform vec2 point; uniform float radius; void main() { vec2 p = vUv - point.xy; p.x *= aspectRatio; float splat = exp(-dot(p, p) / radius); gl_FragColor = vec4(texture2D(uTarget, vUv).xyz + splat * color, 1.0); }`;
+  const advectFS = `precision highp float; varying vec2 vUv; uniform sampler2D uVelocity, uSource; uniform vec2 texelSize; uniform float dt, dissipation; void main() { vec2 vel = texture2D(uVelocity, vUv).xy; vec2 coord = vUv - dt * vel * texelSize; gl_FragColor = dissipation * texture2D(uSource, coord); }`;
+  const divFS = `precision highp float; varying vec2 vUv, vL, vR, vT, vB; uniform sampler2D uVelocity; void main() { gl_FragColor = vec4(0.5 * (texture2D(uVelocity, vR).x - texture2D(uVelocity, vL).x + texture2D(uVelocity, vT).y - texture2D(uVelocity, vB).y), 0.0, 0.0, 1.0); }`;
+  const curlFS = `precision highp float; varying vec2 vUv, vL, vR, vT, vB; uniform sampler2D uVelocity; void main() { gl_FragColor = vec4(0.5 * (texture2D(uVelocity, vR).y - texture2D(uVelocity, vL).y - texture2D(uVelocity, vT).x + texture2D(uVelocity, vB).x), 0.0, 0.0, 1.0); }`;
+  const vortFS = `precision highp float; varying vec2 vUv, vL, vR, vT, vB; uniform sampler2D uVelocity, uCurl; uniform float curlStrength, dt; void main() { float L = texture2D(uCurl, vL).x, R = texture2D(uCurl, vR).x, T = texture2D(uCurl, vT).x, B = texture2D(uCurl, vB).x, C = texture2D(uCurl, vUv).x; vec2 force = 0.5 * vec2(abs(T) - abs(B), abs(R) - abs(L)); force /= length(force) + 0.0001; force *= curlStrength * C; gl_FragColor = vec4(texture2D(uVelocity, vUv).xy + force * dt, 0.0, 1.0); }`;
+  const pressFS = `precision highp float; varying vec2 vUv, vL, vR, vT, vB; uniform sampler2D uPressure, uDivergence; void main() { gl_FragColor = vec4((texture2D(uPressure, vL).x + texture2D(uPressure, vR).x + texture2D(uPressure, vT).x + texture2D(uPressure, vB).x - texture2D(uDivergence, vUv).x) * 0.25, 0.0, 0.0, 1.0); }`;
+  const gradSubFS = `precision highp float; varying vec2 vUv, vL, vR, vT, vB; uniform sampler2D uPressure, uVelocity; void main() { gl_FragColor = vec4(texture2D(uVelocity, vUv).xy - vec2(texture2D(uPressure, vR).x - texture2D(uPressure, vL).x, texture2D(uPressure, vT).x - texture2D(uPressure, vB).x) * 0.5, 0.0, 1.0); }`;
+  const displayFS = `precision highp float; varying vec2 vUv; uniform sampler2D uTexture; void main() { vec3 c = texture2D(uTexture, vUv).rgb; gl_FragColor = vec4(c / (c + vec3(0.85)), 1.0); }`;
+
+  const splatP = createProgram(baseVS, splatFS), advectP = createProgram(baseVS, advectFS);
+  const divP = createProgram(baseVS, divFS), curlP = createProgram(baseVS, curlFS);
+  const vortP = createProgram(baseVS, vortFS), pressP = createProgram(baseVS, pressFS);
+  const gradSubP = createProgram(baseVS, gradSubFS), displayP = createProgram(baseVS, displayFS);
+
+  const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+
+  function blit(t) { gl.bindFramebuffer(gl.FRAMEBUFFER, t); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0); gl.enableVertexAttribArray(0); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); }
+
+  function createFBO(w, h, param) {
+    gl.activeTexture(gl.TEXTURE0); const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, param); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, param);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, texType, null);
+    const fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    return { texture: tex, fbo, width: w, height: h, texelSizeX: 1/w, texelSizeY: 1/h, attach(id) { gl.activeTexture(gl.TEXTURE0+id); gl.bindTexture(gl.TEXTURE_2D, tex); return id; } };
+  }
+  function createDoubleFBO(w, h, param) {
+    let f1 = createFBO(w, h, param), f2 = createFBO(w, h, param);
+    return { width: w, height: h, texelSizeX: f1.texelSizeX, texelSizeY: f1.texelSizeY, get read() { return f1; }, get write() { return f2; }, swap() { const t = f1; f1 = f2; f2 = t; } };
+  }
+
+  let velFBO = createDoubleFBO(SIM_RES, SIM_RES, gl.LINEAR);
+  let dyeFBO = createDoubleFBO(512, 512, gl.LINEAR);
+  let divFBO = createFBO(SIM_RES, SIM_RES, gl.NEAREST);
+  let curlFBO = createFBO(SIM_RES, SIM_RES, gl.NEAREST);
+  let pressFBO = createDoubleFBO(SIM_RES, SIM_RES, gl.NEAREST);
+
+  function useP(p) { gl.useProgram(p.program); }
+
+  function stepFluid(dt) {
+    gl.disable(gl.BLEND);
+    useP(curlP); gl.uniform2f(curlP.uniforms.texelSize, velFBO.texelSizeX, velFBO.texelSizeY); gl.uniform1i(curlP.uniforms.uVelocity, velFBO.read.attach(0)); blit(curlFBO.fbo);
+    useP(vortP); gl.uniform2f(vortP.uniforms.texelSize, velFBO.texelSizeX, velFBO.texelSizeY); gl.uniform1i(vortP.uniforms.uVelocity, velFBO.read.attach(0)); gl.uniform1i(vortP.uniforms.uCurl, curlFBO.attach(1)); gl.uniform1f(vortP.uniforms.curlStrength, 22); gl.uniform1f(vortP.uniforms.dt, dt); blit(velFBO.write.fbo); velFBO.swap();
+    useP(divP); gl.uniform2f(divP.uniforms.texelSize, velFBO.texelSizeX, velFBO.texelSizeY); gl.uniform1i(divP.uniforms.uVelocity, velFBO.read.attach(0)); blit(divFBO.fbo);
+    useP(pressP); gl.uniform2f(pressP.uniforms.texelSize, velFBO.texelSizeX, velFBO.texelSizeY); gl.uniform1i(pressP.uniforms.uDivergence, divFBO.attach(1)); for(let i=0;i<20;i++){ gl.uniform1i(pressP.uniforms.uPressure, pressFBO.read.attach(0)); blit(pressFBO.write.fbo); pressFBO.swap(); }
+    useP(gradSubP); gl.uniform2f(gradSubP.uniforms.texelSize, velFBO.texelSizeX, velFBO.texelSizeY); gl.uniform1i(gradSubP.uniforms.uPressure, pressFBO.read.attach(0)); gl.uniform1i(gradSubP.uniforms.uVelocity, velFBO.read.attach(1)); blit(velFBO.write.fbo); velFBO.swap();
+    useP(advectP); gl.uniform2f(advectP.uniforms.texelSize, velFBO.texelSizeX, velFBO.texelSizeY); gl.uniform1i(advectP.uniforms.uVelocity, velFBO.read.attach(0)); gl.uniform1i(advectP.uniforms.uSource, velFBO.read.attach(0)); gl.uniform1f(advectP.uniforms.dt, dt); gl.uniform1f(advectP.uniforms.dissipation, 0.985); blit(velFBO.write.fbo); velFBO.swap();
+    gl.viewport(0,0,dyeFBO.width,dyeFBO.height); gl.uniform2f(advectP.uniforms.texelSize, velFBO.texelSizeX, velFBO.texelSizeY); gl.uniform1i(advectP.uniforms.uVelocity, velFBO.read.attach(0)); gl.uniform1i(advectP.uniforms.uSource, dyeFBO.read.attach(1)); gl.uniform1f(advectP.uniforms.dissipation, 0.996); blit(dyeFBO.write.fbo); dyeFBO.swap();
+  }
+
+  function splatFluid(x, y, dx, dy, color, radius) {
+    gl.viewport(0,0,velFBO.width,velFBO.height); useP(splatP); gl.uniform1i(splatP.uniforms.uTarget, velFBO.read.attach(0)); gl.uniform1f(splatP.uniforms.aspectRatio, fluidCanvas.width/fluidCanvas.height); gl.uniform2f(splatP.uniforms.point, x, y); gl.uniform3f(splatP.uniforms.color, dx, dy, 0); gl.uniform1f(splatP.uniforms.radius, radius); blit(velFBO.write.fbo); velFBO.swap();
+    gl.viewport(0,0,dyeFBO.width,dyeFBO.height); useP(splatP); gl.uniform1i(splatP.uniforms.uTarget, dyeFBO.read.attach(0)); gl.uniform3f(splatP.uniforms.color, color[0], color[1], color[2]); blit(dyeFBO.write.fbo); dyeFBO.swap();
+  }
+
+  function renderFluid() { gl.viewport(0,0,fluidCanvas.width,fluidCanvas.height); useP(displayP); gl.uniform1i(displayP.uniforms.uTexture, dyeFBO.read.attach(0)); blit(null); }
+
+  // --- 2. Three.js Devir Mandala Setup ---
+  const threeCanvas = document.getElementById('threeCanvas');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.set(0, 0, 42); camera.lookAt(0, 0, 0);
+
+  const tRenderer = new THREE.WebGLRenderer({ canvas: threeCanvas, antialias: true, alpha: true });
+  tRenderer.setSize(window.innerWidth, window.innerHeight);
+  tRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  function makeInkTexture() {
+    const s = 128, c = document.createElement('canvas'); c.width = c.height = s;
+    const ctx = c.getContext('2d'); const g = ctx.createRadialGradient(s/2, s/2, 0, s/2, s/2, s/2);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.6)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(0,0,s,s); return new THREE.CanvasTexture(c);
+  }
+
+  const MAX_PARTICLES = 6000;
+  const particleGeo = new THREE.BufferGeometry();
+  const positions = new Float32Array(MAX_PARTICLES * 3);
+  const colors = new Float32Array(MAX_PARTICLES * 3);
+  const sizes = new Float32Array(MAX_PARTICLES);
+  particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  particleGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  particleGeo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+  const particleMat = new THREE.ShaderMaterial({
+    uniforms: { pointTexture: { value: makeInkTexture() } },
+    vertexShader: `attribute float size; varying vec3 vColor; void main() { vColor = color; vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_PointSize = size * (300.0 / -mv.z); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform sampler2D pointTexture; varying vec3 vColor; void main() { gl_FragColor = vec4(vColor, 1.0) * texture2D(pointTexture, gl_PointCoord); }`,
+    vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const particleSystem = new THREE.Points(particleGeo, particleMat);
+  scene.add(particleSystem);
+
+  const drops = [], arms = [];
+
+  function spawnArm(pitchHz, velocity) {
+    velocity = Math.max(0.15, Math.min(1, velocity || 0.5));
+    const komaIdx = komaIndexFromPitch(pitchHz);
+    const rgb = komaIndexToColor(komaIdx);
+    const color = new THREE.Color(rgb[0], rgb[1], rgb[2]);
+
+    arms.push({
+      angle: Math.random() * Math.PI * 2,
+      angularSpeed: (0.4 + (pitchHz / 1000) * 1.2) * (Math.random() < 0.5 ? 1 : -1),
+      radius: 0.3, radiusSpeed: 3.5 + velocity * 7.5,
+      age: 0, maxAge: 2.2 + velocity * 1.8, color, baseSize: 0.7 + velocity * 2.0, z: (Math.random() - 0.5) * 2,
+    });
+  }
+
+  function spawnDrop(x, y, z, life, baseSize, color) {
+    drops.push({ x, y, z, age: 0, life, baseSize, color });
+    if (drops.length > MAX_PARTICLES) drops.shift();
+  }
+
+  let lastAngle = Math.random() * Math.PI * 2;
+
+  function triggerUnifiedEvent(pitchHz, velocity) {
+    const v = Math.max(0.15, Math.min(1, velocity || 0.5));
+    const komaIdx = komaIndexFromPitch(pitchHz);
+    const color = komaIndexToColor(komaIdx);
+
+    const angleShift = (komaIdx / KOMA_COUNT) * Math.PI * 2;
+    lastAngle = lastAngle * 0.6 + angleShift * 0.4 + (Math.random() - 0.5) * 0.3;
+    const r = 0.15 + Math.random() * 0.12;
+    const x = 0.5 + Math.cos(lastAngle) * r;
+    const y = 0.5 + Math.sin(lastAngle) * r;
+
+    const forceMag = 400 + v * 900;
+    const dx = Math.cos(lastAngle + Math.PI / 2) * forceMag * (0.4 + v);
+    const dy = Math.sin(lastAngle + Math.PI / 2) * forceMag * (0.4 + v);
+
+    splatFluid(x, y, dx, dy, [color[0]*0.8, color[1]*0.8, color[2]*0.8], 0.002 + v * 0.003);
+    spawnArm(pitchHz, v);
+  }
+
+  document.getElementById('btnTriggerDemo').addEventListener('click', () => {
+    const notes = [220.0, 261.63, 329.63, 392.0, 440.0, 523.25];
+    triggerUnifiedEvent(notes[Math.floor(Math.random() * notes.length)], 0.5 + Math.random() * 0.4);
+  });
+
+  // --- 3. WebSocket Integration ---
+  const statusDot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  let demoMode = false, demoTimer = null;
+
+  function setStatus(state, text) {
+    statusDot.className = 'status-dot' + (state ? ' ' + state : '');
+    statusText.textContent = text;
+  }
+
+  function startDemoMode() {
+    if (demoMode) return; demoMode = true;
+    setStatus('demo', 'demo modu — örnek sinyal üretiliyor');
+    const demoNotes = [220.0, 261.63, 329.63, 392.0, 440.0];
+    demoTimer = setInterval(() => {
+      triggerUnifiedEvent(demoNotes[Math.floor(Math.random() * demoNotes.length)], 0.4 + Math.random() * 0.5);
+    }, 600 + Math.random() * 600);
+  }
+
+  function connect() {
+    let ws;
+    try { ws = new WebSocket('ws://localhost:8765'); }
+    catch (e) { startDemoMode(); return; }
+    const fallback = setTimeout(startDemoMode, 2500);
+    ws.onopen = () => { clearTimeout(fallback); demoMode = false; if (demoTimer) clearInterval(demoTimer); setStatus('bagli', 'atelier-core canlı bağlı'); };
+    ws.onmessage = (msg) => {
+      try {
+        const ev = JSON.parse(msg.data);
+        if (ev.type === 'note_onset') triggerUnifiedEvent(ev.payload.pitch_hz, ev.payload.velocity);
+      } catch (e) {}
+    };
+    ws.onclose = () => { setStatus('', 'bağlantı koptu...'); setTimeout(connect, 3000); };
+    ws.onerror = () => ws.close();
+  }
+  connect();
+
+  // --- Animation Loop ---
+  const clock = new THREE.Clock();
+  let lastTime = performance.now();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const now = performance.now();
+    const dt = Math.min((now - lastTime) / 1000, 1 / 30);
+    lastTime = now;
+
+    stepFluid(dt);
+    renderFluid();
+
+    const tDt = Math.min(clock.getDelta(), 0.1);
+    for (let i = arms.length - 1; i >= 0; i--) {
+      const arm = arms[i]; arm.age += tDt; arm.angle += arm.angularSpeed * tDt;
+      arm.radius += arm.radiusSpeed * tDt * (1 - arm.age / arm.maxAge * 0.3);
+      spawnDrop(Math.cos(arm.angle) * arm.radius, Math.sin(arm.angle) * arm.radius, arm.z, 1.6, arm.baseSize, arm.color);
+      if (arm.age >= arm.maxAge) arms.splice(i, 1);
+    }
+
+    const posAttr = particleGeo.attributes.position, colAttr = particleGeo.attributes.color, sizeAttr = particleGeo.attributes.size;
+    for (let i = drops.length - 1; i >= 0; i--) { drops[i].age += tDt; if (drops[i].age >= drops[i].life) drops.splice(i, 1); }
+    const count = Math.min(drops.length, MAX_PARTICLES);
+    for (let i = 0; i < count; i++) {
+      const d = drops[i], t = d.age / d.life, fade = 1 - t;
+      posAttr.array[i*3] = d.x; posAttr.array[i*3+1] = d.y; posAttr.array[i*3+2] = d.z;
+      colAttr.array[i*3] = d.color.r * fade; colAttr.array[i*3+1] = d.color.g * fade; colAttr.array[i*3+2] = d.color.b * fade;
+      sizeAttr.array[i] = d.baseSize * (1 + t * 1.4);
+    }
+    for (let i = count; i < MAX_PARTICLES; i++) { colAttr.array[i*3] = 0; colAttr.array[i*3+1] = 0; colAttr.array[i*3+2] = 0; }
+    posAttr.needsUpdate = true; colAttr.needsUpdate = true; sizeAttr.needsUpdate = true;
+
+    particleSystem.rotation.z += tDt * 0.02;
+    tRenderer.render(scene, camera);
+  }
+  animate();
+
+  // --- 4. Web Audio Vird Ambient Engine in Sentez ---
+  const MAKAM_DEFS = {
+    USSAK: { komalar: [0, 8, 13, 22, 31, 39, 44], guclu: 31 },
+    RAST: { komalar: [0, 9, 17, 22, 31, 39, 48], guclu: 22 },
+    HICAZ: { komalar: [0, 5, 17, 22, 31, 35, 48], guclu: 31 },
+    NIHAVEND: { komalar: [0, 9, 13, 22, 31, 35, 44], guclu: 31 },
+    HUSEYNI: { komalar: [0, 8, 13, 22, 31, 39, 44], guclu: 31 },
+    SEGAH: { komalar: [0, 5, 17, 26, 31, 35, 48], guclu: 17 },
+  };
+
+  let currentMakam = 'USSAK';
+  function scaleDegrees() { return MAKAM_DEFS[currentMakam].komalar; }
+  function strongDegree() { return MAKAM_DEFS[currentMakam].guclu; }
+
+  function freqFromKomaOffset(komaOffset) {
+    return KARAR_HZ * Math.pow(2, (komaOffset * CENTS_PER_KOMA) / 1200);
+  }
+
+  let systemAge = 0;
+  let degreeWeights = {};
+
+  function resetDegreeWeights() {
+    degreeWeights = {};
+    const strong = strongDegree();
+    scaleDegrees().forEach(d => {
+      degreeWeights[d] = (d === 0) ? 3.0 : (d === strong ? 2.2 : 1.0);
+    });
+  }
+
+  function reinforceDegree(d) {
+    systemAge++;
+    for (const k in degreeWeights) degreeWeights[k] *= 0.995;
+    degreeWeights[d] = (degreeWeights[d] || 1.0) + 0.35;
+  }
+
+  function yorgunlukFaktoru() { return systemAge / (systemAge + 400); }
+
+  function pickWeightedDegree() {
+    const degrees = scaleDegrees();
+    if (Object.keys(degreeWeights).length === 0) resetDegreeWeights();
+    const total = degrees.reduce((s, d) => s + (degreeWeights[d] || 1.0), 0);
+    let r = Math.random() * total;
+    for (const d of degrees) {
+      r -= (degreeWeights[d] || 1.0);
+      if (r <= 0) { reinforceDegree(d); return d; }
+    }
+    reinforceDegree(degrees[0]);
+    return degrees[0];
+  }
+
+  let audioCtx = null, masterGain, dryGain, wetGain, convolver;
+  let audioRunning = false, voiceTimers = [];
+  let droneOsc = null, droneGain = null;
+
+  function buildReverbImpulse(ctx, duration, decay) {
+    const rate = ctx.sampleRate, length = Math.floor(rate * duration);
+    const impulse = ctx.createBuffer(2, length, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch);
+      for (let i = 0; i < length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+      }
+    }
+    return impulse;
+  }
+
+  function initAudio() {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 0.25;
+    masterGain.connect(audioCtx.destination);
+
+    dryGain = audioCtx.createGain(); dryGain.gain.value = 0.6; dryGain.connect(masterGain);
+    wetGain = audioCtx.createGain(); wetGain.gain.value = 0.55;
+    convolver = audioCtx.createConvolver();
+    convolver.buffer = buildReverbImpulse(audioCtx, 5.5, 3.2);
+    wetGain.connect(masterGain); convolver.connect(wetGain);
+
+    droneOsc = audioCtx.createOscillator();
+    droneOsc.type = 'sine'; droneOsc.frequency.value = KARAR_HZ / 2;
+    droneGain = audioCtx.createGain(); droneGain.gain.value = 0.0;
+    droneOsc.connect(droneGain); droneGain.connect(dryGain); droneGain.connect(convolver);
+    droneOsc.start();
+    droneGain.gain.linearRampToValueAtTime(0.04, audioCtx.currentTime + 4);
+  }
+
+  function playNoteVoice(freq, register) {
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const detuneCents = (Math.random() - 0.5) * 6;
+    const actualFreq = freq * Math.pow(2, detuneCents / 1200);
+
+    const osc = audioCtx.createOscillator();
+    osc.type = register < 0 ? 'triangle' : 'sine';
+    osc.frequency.value = actualFreq;
+
+    const gain = audioCtx.createGain(); gain.gain.value = 0;
+    const attack = 2.5 + Math.random() * 3;
+    const sustainLevel = (0.04 + Math.random() * 0.05) / (register === 0 ? 1 : 1.6);
+    const holdTime = 3 + Math.random() * 6;
+    const release = 4 + Math.random() * 5;
+
+    gain.gain.linearRampToValueAtTime(sustainLevel, now + attack);
+    gain.gain.setValueAtTime(sustainLevel, now + attack + holdTime);
+    gain.gain.linearRampToValueAtTime(0, now + attack + holdTime + release);
+
+    const parlaklikTavani = 1200 + Math.random() * 1500;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = parlaklikTavani * (1 - 0.55 * yorgunlukFaktoru());
+    filter.Q.value = 0.4;
+
+    osc.connect(filter); filter.connect(gain);
+    gain.connect(dryGain); gain.connect(convolver);
+    wetGain.gain.linearRampToValueAtTime(0.55 + 0.3 * yorgunlukFaktoru(), now + 0.5);
+
+    osc.start(now);
+    osc.stop(now + attack + holdTime + release + 0.5);
+
+    // Audio notasını görsellere tetikle
+    triggerUnifiedEvent(actualFreq, 0.35 + Math.random() * 0.45);
+  }
+
+  function scheduleVoice(register, minGap, maxGap) {
+    if (!audioRunning) return;
+    const degree = pickWeightedDegree();
+    const freq = freqFromKomaOffset(degree + register * KOMA_COUNT);
+    playNoteVoice(freq, register);
+
+    const gap = (minGap + Math.random() * (maxGap - minGap)) * 1000 * (1 + 0.6 * yorgunlukFaktoru());
+    const timer = setTimeout(() => scheduleVoice(register, minGap, maxGap), gap);
+    voiceTimers.push(timer);
+  }
+
+  function startAudioVoices() {
+    voiceTimers = [];
+    scheduleVoice(0, 4, 9);
+    scheduleVoice(1, 7, 14);
+    scheduleVoice(-1, 9, 18);
+  }
+
+  function stopAudioVoices() {
+    voiceTimers.forEach(t => clearTimeout(t));
+    voiceTimers = [];
+  }
+
+  const btnAudioToggle = document.getElementById('btnAudioToggle');
+  const makamSecici = document.getElementById('makamSecici');
+
+  btnAudioToggle.addEventListener('click', async () => {
+    if (!audioCtx) initAudio();
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+    if (!audioRunning) {
+      audioRunning = true;
+      btnAudioToggle.innerHTML = '<span>🔇 Ambient Sesi Durdur</span>';
+      startAudioVoices();
+    } else {
+      audioRunning = false;
+      btnAudioToggle.innerHTML = '<span>🔊 Ambient Sesi Başlat</span>';
+      stopAudioVoices();
+    }
+  });
+
+  makamSecici.addEventListener('change', (e) => {
+    currentMakam = e.target.value;
+    resetDegreeWeights();
+  });
+
+  // Projection Mode Handlers (P Key or Button Click)
+  function toggleProjectionMode() {
+    document.body.classList.toggle('projection-mode');
+  }
+
+  document.getElementById('btnProjectionToggle').addEventListener('click', toggleProjectionMode);
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'p' || e.key === 'P') {
+      toggleProjectionMode();
+    } else if (e.key === 'Escape') {
+      document.body.classList.remove('projection-mode');
+    }
+  });
+
+})();
+</script>
+</body>
+</html>

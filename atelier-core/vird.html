@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vird — Sonsuz Makam & Entropi</title>
+
+<!-- Modern Museum Sufi Typography -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --zemin: #07060a;
+    --zemin-derin: #040306;
+    --varak: #c9a15a;
+    --varak-parlak: #ebd09b;
+    --cini: #4fa89f;
+    --lal: #8c3232;
+    --yazi: #f0e6d2;
+    --yazi-soluk: #8f8269;
+    --border-gold: rgba(201, 161, 90, 0.25);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%;
+    background: radial-gradient(ellipse at center, var(--zemin) 0%, var(--zemin-derin) 100%);
+    overflow: hidden; font-family: 'Cormorant Garamond', Georgia, serif; color: var(--yazi);
+  }
+
+  /* Navigation HUD Header */
+  #header-hud {
+    position: fixed; top: 24px; left: 28px;
+    z-index: 10; display: flex; flex-direction: column; gap: 4px;
+    pointer-events: none;
+  }
+  .nav-back {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-family: 'Inter', sans-serif; font-size: 11px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--varak); text-decoration: none;
+    opacity: 0.75; pointer-events: auto; transition: opacity 0.3s, transform 0.3s;
+    margin-bottom: 6px; width: fit-content;
+  }
+  .nav-back:hover { opacity: 1; transform: translateX(-3px); }
+
+  #sahne {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; z-index: 2;
+  }
+
+  .title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 32px; letter-spacing: 0.2em;
+    color: var(--varak-parlak); margin-bottom: 8px;
+    text-shadow: 0 0 20px rgba(201,161,90,0.3);
+  }
+
+  .alt-baslik {
+    font-size: 15px; letter-spacing: 0.08em; color: var(--yazi-soluk);
+    margin-bottom: 48px; text-align: center; max-width: 500px; line-height: 1.8; font-style: italic;
+  }
+
+  /* Canvas Mandala Audio Visualizer */
+  .mandala-container {
+    position: relative; width: 220px; height: 220px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  #mandalaCanvas {
+    position: absolute; inset: -40px; width: 300px; height: 300px;
+    pointer-events: none;
+  }
+
+  #daire {
+    width: 150px; height: 150px; border-radius: 50%;
+    background: rgba(14, 12, 20, 0.6);
+    border: 1px solid var(--varak);
+    box-shadow: 0 0 30px rgba(201, 161, 90, 0.15), inset 0 0 20px rgba(201, 161, 90, 0.1);
+    backdrop-filter: blur(12px);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; user-select: none;
+    transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 5;
+  }
+
+  #daire.calisiyor {
+    border-color: var(--varak-parlak);
+    box-shadow: 0 0 50px rgba(201, 161, 90, 0.4), inset 0 0 30px rgba(201, 161, 90, 0.2);
+    transform: scale(1.05);
+  }
+
+  #daireMetin {
+    font-family: 'Cinzel Decorative', serif; font-size: 13px;
+    letter-spacing: 0.15em; color: var(--varak-parlak); text-align: center;
+  }
+
+  #kontroller {
+    margin-top: 48px; display: flex; gap: 32px; align-items: center;
+    font-family: 'Inter', sans-serif; font-size: 12px; letter-spacing: 0.08em; color: var(--yazi-soluk);
+    background: rgba(14, 12, 20, 0.6); border: 1px solid var(--border-gold);
+    backdrop-filter: blur(16px); padding: 14px 24px; border-radius: 30px;
+  }
+
+  select {
+    background: rgba(8, 7, 12, 0.8); color: var(--yazi); border: 1px solid var(--border-gold);
+    padding: 6px 14px; font-family: 'Cormorant Garamond', serif; font-size: 15px;
+    border-radius: 4px; cursor: pointer; outline: none; margin-left: 8px;
+  }
+
+  input[type="range"] { accent-color: var(--varak); width: 90px; margin-left: 8px; cursor: pointer; }
+
+  #yasGostergesi {
+    margin-top: 24px; font-family: 'Inter', sans-serif; font-size: 11px;
+    letter-spacing: 0.08em; color: var(--cini); opacity: 0.8; font-style: italic;
+    min-height: 16px; text-align: center;
+  }
+
+  #not {
+    position: fixed; bottom: 28px; left: 0; right: 0; text-align: center;
+    font-size: 12px; letter-spacing: 0.05em; color: var(--yazi-soluk); opacity: 0.5;
+    font-style: italic; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="header-hud">
+  <a class="nav-back" href="index.html">← Atelier Hub</a>
+</div>
+
+<div id="sahne">
+  <div class="title">Vird</div>
+  <div class="alt-baslik">
+    hiç kaydedilmez, hiç tekrar etmez.<br>
+    başlat, dinle, dinlemeyi bıraktığında zaten gitmiştir.
+  </div>
+
+  <div class="mandala-container">
+    <canvas id="mandalaCanvas"></canvas>
+    <div id="daire">
+      <div id="daireMetin">başlat</div>
+    </div>
+  </div>
+
+  <div id="kontroller">
+    <label>makam:
+      <select id="makamSecici">
+        <option value="USSAK">Uşşak</option>
+        <option value="RAST">Rast</option>
+        <option value="HICAZ">Hicaz</option>
+        <option value="NIHAVEND">Nihavend</option>
+        <option value="HUSEYNI">Hüseyni</option>
+        <option value="SEGAH">Segah</option>
+      </select>
+    </label>
+    <label>ses seviyesi: <input type="range" id="sesSeviyesi" min="0" max="100" value="55"></label>
+  </div>
+
+  <div id="yasGostergesi"></div>
+</div>
+
+<div id="not">komalar yaklaşıktır — kod içinde MAKAM_DEFS'ten kendi bildiğine göre ayarlayabilirsin</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const KARAR_HZ = 220.0;
+  const KOMA_COUNT = 53;
+  const CENTS_PER_KOMA = 1200 / KOMA_COUNT;
+
+  function freqFromKomaOffset(komaOffset) {
+    return KARAR_HZ * Math.pow(2, (komaOffset * CENTS_PER_KOMA) / 1200);
+  }
+
+  const MAKAM_DEFS = {
+    USSAK: { komalar: [0, 8, 13, 22, 31, 39, 44], guclu: 31 },
+    RAST: { komalar: [0, 9, 17, 22, 31, 39, 48], guclu: 22 },
+    HICAZ: { komalar: [0, 5, 17, 22, 31, 35, 48], guclu: 31 },
+    NIHAVEND: { komalar: [0, 9, 13, 22, 31, 35, 44], guclu: 31 },
+    HUSEYNI: { komalar: [0, 8, 13, 22, 31, 39, 44], guclu: 31 },
+    SEGAH: { komalar: [0, 5, 17, 26, 31, 35, 48], guclu: 17 },
+  };
+
+  let currentMakam = 'USSAK';
+  function scaleDegrees() { return MAKAM_DEFS[currentMakam].komalar; }
+  function strongDegree() { return MAKAM_DEFS[currentMakam].guclu; }
+
+  let systemAge = 0;
+  let degreeWeights = {};
+
+  function resetDegreeWeights() {
+    degreeWeights = {};
+    const strong = strongDegree();
+    scaleDegrees().forEach(d => {
+      degreeWeights[d] = (d === 0) ? 3.0 : (d === strong ? 2.2 : 1.0);
+    });
+  }
+
+  function reinforceDegree(d) {
+    systemAge++;
+    for (const k in degreeWeights) degreeWeights[k] *= 0.995;
+    degreeWeights[d] = (degreeWeights[d] || 1.0) + 0.35;
+    updateYasGostergesi();
+  }
+
+  function yorgunlukFaktoru() { return systemAge / (systemAge + 400); }
+
+  function pickWeightedDegree() {
+    const degrees = scaleDegrees();
+    if (Object.keys(degreeWeights).length === 0) resetDegreeWeights();
+    const total = degrees.reduce((s, d) => s + (degreeWeights[d] || 1.0), 0);
+    let r = Math.random() * total;
+    for (const d of degrees) {
+      r -= (degreeWeights[d] || 1.0);
+      if (r <= 0) { reinforceDegree(d); return d; }
+    }
+    reinforceDegree(degrees[0]);
+    return degrees[0];
+  }
+
+  // Web Audio Setup
+  let audioCtx = null, masterGain, dryGain, wetGain, convolver;
+  let running = false, voiceTimers = [];
+  let droneOsc = null, droneGain = null;
+
+  function buildReverbImpulse(ctx, duration, decay) {
+    const rate = ctx.sampleRate, length = Math.floor(rate * duration);
+    const impulse = ctx.createBuffer(2, length, rate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulse.getChannelData(ch);
+      for (let i = 0; i < length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+      }
+    }
+    return impulse;
+  }
+
+  function initAudio() {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = parseFloat(document.getElementById('sesSeviyesi').value) / 100 * 0.35;
+    masterGain.connect(audioCtx.destination);
+
+    dryGain = audioCtx.createGain(); dryGain.gain.value = 0.6; dryGain.connect(masterGain);
+    wetGain = audioCtx.createGain(); wetGain.gain.value = 0.55;
+    convolver = audioCtx.createConvolver();
+    convolver.buffer = buildReverbImpulse(audioCtx, 5.5, 3.2);
+    wetGain.connect(masterGain); convolver.connect(wetGain);
+
+    droneOsc = audioCtx.createOscillator();
+    droneOsc.type = 'sine'; droneOsc.frequency.value = KARAR_HZ / 2;
+    droneGain = audioCtx.createGain(); droneGain.gain.value = 0.0;
+    droneOsc.connect(droneGain); droneGain.connect(dryGain); droneGain.connect(convolver);
+    droneOsc.start();
+    droneGain.gain.linearRampToValueAtTime(0.05, audioCtx.currentTime + 4);
+  }
+
+  function playNoteVoice(freq, register) {
+    const now = audioCtx.currentTime;
+    const detuneCents = (Math.random() - 0.5) * 6;
+    const actualFreq = freq * Math.pow(2, detuneCents / 1200);
+
+    const osc = audioCtx.createOscillator();
+    osc.type = register < 0 ? 'triangle' : 'sine';
+    osc.frequency.value = actualFreq;
+
+    const gain = audioCtx.createGain(); gain.gain.value = 0;
+    const attack = 2.5 + Math.random() * 3;
+    const sustainLevel = (0.04 + Math.random() * 0.05) / (register === 0 ? 1 : 1.6);
+    const holdTime = 3 + Math.random() * 6;
+    const release = 4 + Math.random() * 5;
+
+    gain.gain.linearRampToValueAtTime(sustainLevel, now + attack);
+    gain.gain.setValueAtTime(sustainLevel, now + attack + holdTime);
+    gain.gain.linearRampToValueAtTime(0, now + attack + holdTime + release);
+
+    const parlaklikTavani = 1200 + Math.random() * 1500;
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = parlaklikTavani * (1 - 0.55 * yorgunlukFaktoru());
+    filter.Q.value = 0.4;
+
+    osc.connect(filter); filter.connect(gain);
+    gain.connect(dryGain); gain.connect(convolver);
+
+    wetGain.gain.linearRampToValueAtTime(0.55 + 0.3 * yorgunlukFaktoru(), now + 0.5);
+
+    osc.start(now);
+    osc.stop(now + attack + holdTime + release + 0.5);
+
+    pulsePulse();
+  }
+
+  function scheduleVoice(register, minGap, maxGap) {
+    if (!running) return;
+    const degree = pickWeightedDegree();
+    const freq = freqFromKomaOffset(degree + register * KOMA_COUNT);
+    playNoteVoice(freq, register);
+
+    const gap = (minGap + Math.random() * (maxGap - minGap)) * 1000 * (1 + 0.6 * yorgunlukFaktoru());
+    const timer = setTimeout(() => scheduleVoice(register, minGap, maxGap), gap);
+    voiceTimers.push(timer);
+  }
+
+  function startVoices() {
+    voiceTimers = [];
+    scheduleVoice(0, 4, 9);
+    scheduleVoice(1, 7, 14);
+    scheduleVoice(-1, 9, 18);
+    scheduleVoice(0, 6, 12);
+  }
+
+  function stopVoices() {
+    voiceTimers.forEach(t => clearTimeout(t));
+    voiceTimers = [];
+  }
+
+  const daire = document.getElementById('daire');
+  const daireMetin = document.getElementById('daireMetin');
+  const makamSecici = document.getElementById('makamSecici');
+  const sesSeviyesi = document.getElementById('sesSeviyesi');
+  const yasGostergesi = document.getElementById('yasGostergesi');
+
+  function updateYasGostergesi() {
+    if (systemAge % 10 !== 0) return;
+    const derinlik = Math.round(yorgunlukFaktoru() * 100);
+    yasGostergesi.textContent = derinlik > 2 ? `${systemAge} vird cümlesi çalındı — sistem %${derinlik} derinleşti` : '';
+  }
+
+  daire.addEventListener('click', async () => {
+    if (!audioCtx) initAudio();
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+
+    if (!running) {
+      running = true;
+      daire.classList.add('calisiyor');
+      daireMetin.textContent = 'dinleniyor';
+      startVoices();
+    } else {
+      running = false;
+      daire.classList.remove('calisiyor');
+      daireMetin.textContent = 'başlat';
+      stopVoices();
+    }
+  });
+
+  makamSecici.addEventListener('change', (e) => {
+    currentMakam = e.target.value;
+    resetDegreeWeights();
+  });
+
+  sesSeviyesi.addEventListener('input', (e) => {
+    if (masterGain) {
+      masterGain.gain.linearRampToValueAtTime(
+        parseFloat(e.target.value) / 100 * 0.35,
+        (audioCtx ? audioCtx.currentTime : 0) + 0.1
+      );
+    }
+  });
+
+  // Canvas Geometry Visualizer
+  const mandalaCanvas = document.getElementById('mandalaCanvas');
+  const mCtx = mandalaCanvas.getContext('2d');
+  let mWidth = mandalaCanvas.width = 300, mHeight = mandalaCanvas.height = 300;
+  let pulseVal = 0, angleRot = 0;
+
+  function pulsePulse() { pulseVal = 1.0; }
+
+  function renderMandala() {
+    mCtx.clearRect(0, 0, mWidth, mHeight);
+    const cx = mWidth / 2, cy = mHeight / 2;
+
+    angleRot += 0.005;
+    if (pulseVal > 0.01) pulseVal *= 0.95;
+
+    const petLen = 70 + pulseVal * 30;
+    const petNum = 8;
+
+    mCtx.save();
+    mCtx.translate(cx, cy);
+    mCtx.rotate(angleRot);
+
+    for (let i = 0; i < petNum; i++) {
+      const a = (Math.PI * 2 / petNum) * i;
+      mCtx.save();
+      mCtx.rotate(a);
+      mCtx.strokeStyle = `rgba(201, 161, 90, ${0.15 + pulseVal * 0.4})`;
+      mCtx.lineWidth = 1 + pulseVal * 1.5;
+      mCtx.beginPath();
+      mCtx.moveTo(0, 0);
+      mCtx.quadraticCurveTo(20, -petLen / 2, 0, -petLen);
+      mCtx.quadraticCurveTo(-20, -petLen / 2, 0, 0);
+      mCtx.stroke();
+      mCtx.restore();
+    }
+    mCtx.restore();
+
+    requestAnimationFrame(renderMandala);
+  }
+  renderMandala();
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atelier — Sanat & Yazılım Atölyesi</title>
+
+<!-- Modern Museum Sufi Typography -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@600;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --zemin: #07060a;
+    --zemin-derin: #040306;
+    --varak: #c9a15a;
+    --varak-parlak: #ebd09b;
+    --varak-soluk: #8a7038;
+    --cini: #4fa89f;
+    --lal: #8c3232;
+    --yazi: #f0e6d2;
+    --yazi-soluk: #8f8269;
+    --card-border: rgba(201, 161, 90, 0.2);
+    --card-hover-border: rgba(201, 161, 90, 0.6);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; min-height: 100vh;
+    background: radial-gradient(ellipse at top center, var(--zemin) 0%, var(--zemin-derin) 100%);
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    color: var(--yazi);
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 80px 24px 80px;
+    position: relative;
+  }
+
+  /* Subtle Canvas Background Particle Animation */
+  #bg-canvas {
+    position: fixed; inset: 0;
+    pointer-events: none; opacity: 0.35; z-index: 0;
+  }
+
+  .content-wrapper {
+    position: relative; z-index: 2;
+    display: flex; flex-direction: column; align-items: center;
+    max-width: 1140px; width: 100%;
+  }
+
+  .baslik {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: 48px; letter-spacing: 0.22em; font-weight: 700;
+    color: var(--varak-parlak); text-shadow: 0 0 30px rgba(201, 161, 90, 0.35);
+    text-align: center; margin-bottom: 12px;
+  }
+
+  .felsefe {
+    font-size: 16px; letter-spacing: 0.08em; color: var(--yazi-soluk);
+    text-align: center; max-width: 520px; line-height: 1.9; font-style: italic;
+  }
+  .felsefe .vurgu { color: var(--varak-parlak); font-style: normal; font-weight: 600; }
+
+  .ayrac {
+    width: 90px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--varak), transparent);
+    margin: 44px 0 52px; opacity: 0.6;
+  }
+
+  .izgara {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 28px; width: 100%;
+  }
+
+  .kart {
+    background: rgba(232, 223, 200, 0.02);
+    border: 1px solid var(--card-border);
+    backdrop-filter: blur(16px);
+    border-radius: 8px; padding: 32px 28px;
+    text-decoration: none; color: inherit;
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    display: flex; flex-direction: column; justify-content: space-between;
+    min-height: 230px; position: relative; overflow: hidden;
+  }
+
+  .kart::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--varak), transparent);
+    opacity: 0; transition: opacity 0.4s;
+  }
+
+  .kart:hover {
+    border-color: var(--card-hover-border);
+    background: rgba(201, 161, 90, 0.04);
+    transform: translateY(-6px);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.5), 0 0 24px rgba(201, 161, 90, 0.12);
+  }
+  .kart:hover::before { opacity: 1; }
+
+  .kart.pasif { opacity: 0.55; cursor: default; }
+  .kart.pasif:hover { transform: none; border-color: var(--card-border); background: rgba(232, 223, 200, 0.02); box-shadow: none; }
+
+  .kart-header { display: flex; justify-content: space-between; align-items: center; }
+  .kart-tur {
+    font-family: 'Inter', sans-serif; font-size: 10px; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--cini); font-weight: 500;
+  }
+  .kart-tur.sentez { color: var(--varak-parlak); }
+
+  .kart-baslik {
+    font-family: 'Cinzel Decorative', serif; font-size: 22px;
+    letter-spacing: 0.1em; color: var(--varak-parlak); margin: 8px 0 10px;
+  }
+
+  .kart-aciklama {
+    font-size: 14px; line-height: 1.7; color: var(--yazi-soluk);
+    letter-spacing: 0.02em; font-style: italic;
+  }
+
+  .kart-durum {
+    font-family: 'Inter', sans-serif; font-size: 11px; letter-spacing: 0.06em;
+    color: var(--yazi-soluk); opacity: 0.8; margin-top: 18px;
+    display: flex; align-items: center; gap: 8px; border-top: 1px solid rgba(201,161,90,0.1);
+    padding-top: 14px;
+  }
+
+  .durum-noktasi {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--cini);
+    box-shadow: 0 0 8px var(--cini);
+  }
+  .durum-noktasi.bagimsiz { background: var(--varak); box-shadow: 0 0 8px var(--varak); }
+  .durum-noktasi.terminal { background: var(--lal); box-shadow: 0 0 8px var(--lal); }
+  .durum-noktasi.sentez { background: #d4af37; box-shadow: 0 0 10px #d4af37; }
+
+  .alt-bilgi {
+    margin-top: 64px; font-family: 'Inter', sans-serif; font-size: 12px;
+    letter-spacing: 0.06em; color: var(--yazi-soluk); opacity: 0.6;
+    text-align: center; max-width: 560px; line-height: 1.8;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="content-wrapper">
+  <div class="baslik">Atelier</div>
+  <div class="felsefe">
+    kusursuz olmak zorunda değil — <span class="vurgu">iz</span> olmak zorunda.<br>
+    kaydedilemez, tekrar edilemez, sonsuz.
+  </div>
+
+  <div class="ayrac"></div>
+
+  <div class="izgara">
+    <a class="kart" href="sentez.html">
+      <div>
+        <div class="kart-header">
+          <div class="kart-tur sentez">Birleşik Sanat Ekranı</div>
+        </div>
+        <div class="kart-baslik">Atelier Synth</div>
+        <div class="kart-aciklama">Ebru akışı + Devir sema parçacıkları + Vird mikrotonal zikir motorunun hepsini buluşturan usta tuval.</div>
+      </div>
+      <div class="kart-durum"><span class="durum-noktasi sentez"></span> tüm modüller sentezlendi · WebGL</div>
+    </a>
+
+    <a class="kart" href="devir.html">
+      <div>
+        <div class="kart-header">
+          <div class="kart-tur">Fikir 1</div>
+        </div>
+        <div class="kart-baslik">Devir</div>
+        <div class="kart-aciklama">Semâ + piyano. Her nota bir kol açar, döner, mürekkep gibi yayılıp söner.</div>
+      </div>
+      <div class="kart-durum"><span class="durum-noktasi"></span> core'a bağlı · Three.js</div>
+    </a>
+
+    <a class="kart" href="ebru.html">
+      <div>
+        <div class="kart-header">
+          <div class="kart-tur">Fikir 2</div>
+        </div>
+        <div class="kart-baslik">Ebru</div>
+        <div class="kart-aciklama">GPU akışkan simülasyonu, 53 komalı makam mikrotonalitesiyle renkleşen canlı boya akışı.</div>
+      </div>
+      <div class="kart-durum"><span class="durum-noktasi"></span> core'a bağlı · WebGL</div>
+    </a>
+
+    <a class="kart" href="vird.html">
+      <div>
+        <div class="kart-header">
+          <div class="kart-tur">Fikir 3 & 7</div>
+        </div>
+        <div class="kart-baslik">Vird</div>
+        <div class="kart-aciklama">Sonsuz, mikrotonal, hiç tekrar etmeyen ambient ses motoru. Zamanla derinleşen yaşlanma katmanı.</div>
+      </div>
+      <div class="kart-durum"><span class="durum-noktasi bagimsiz"></span> bağımsız · Web Audio</div>
+    </a>
+
+    <a class="kart" href="tezhip.html">
+      <div>
+        <div class="kart-header">
+          <div class="kart-tur">Fikir 5</div>
+        </div>
+        <div class="kart-baslik">Tezhip</div>
+        <div class="kart-aciklama">Bir mısra, kendine özgü ve deterministik bir illümine desen doğurur. Bu bir eserdir, an değil.</div>
+      </div>
+      <div class="kart-durum"><span class="durum-noktasi bagimsiz"></span> bağımsız · SVG</div>
+    </a>
+
+    <a class="kart" href="../gizli-defter/sigil_galeri.html" target="_blank">
+      <div>
+        <div class="kart-header">
+          <div class="kart-tur">Fikir 4 & 8</div>
+        </div>
+        <div class="kart-baslik">Gizli Defter</div>
+        <div class="kart-aciklama">Şifreli sigil günlüğü. İçerik gizlidir; şifreli metinlerin estetik sigil sembolleri galeride sergilenir.</div>
+      </div>
+      <div class="kart-durum"><span class="durum-noktasi terminal"></span> Sigil Galerisini Aç · HTML/SVG</div>
+    </a>
+  </div>
+
+  <div class="alt-bilgi">
+    Devir ve Ebru, <code>python main.py</code> (ws://localhost:8765) çalışıyorsa piyanona canlı tepki verir.<br>
+    Çalışmıyorsa otomatik demo modunda kendini sergiler.
+  </div>
+</div>
+
+<script>
+// Ambient background floating star/gold dust canvas
+(function() {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let width, height, particles = [];
+
+  function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  for(let i=0; i<45; i++) {
+    particles.push({
+      x: Math.random() * width, y: Math.random() * height,
+      r: Math.random() * 1.5 + 0.5,
+      alpha: Math.random() * 0.5 + 0.2,
+      speed: Math.random() * 0.2 + 0.05
+    });
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, width, height);
+    particles.forEach(p => {
+      p.y -= p.speed;
+      if (p.y < 0) p.y = height;
+      ctx.fillStyle = `rgba(201, 161, 90, ${p.alpha})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    requestAnimationFrame(render);
+  }
+  render();
+})();
+</script>
+</body>
+</html>
